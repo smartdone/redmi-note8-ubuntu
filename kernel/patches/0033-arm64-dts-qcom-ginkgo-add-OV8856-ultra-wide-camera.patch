@@ -1,0 +1,77 @@
+--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
+@@ -360,3 +360,74 @@
+ &cci {
+ 	status = "okay";
+ };
++
++/ {
++	cam_vdig_1p2: regulator-cam-vdig {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_vdig_1p2";
++		regulator-min-microvolt = <1200000>;
++		regulator-max-microvolt = <1200000>;
++		startup-delay-us = <100>;
++		gpio = <&tlmm 49 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++};
++
++&camss {
++	vdda-supply = <&vreg_l18a>;
++	vdd_sec-supply = <&vreg_l18a>;
++	status = "okay";
++
++	ports {
++		port@2 {
++			reg = <2>;
++
++			camss_csiphy2_ep: endpoint {
++				clock-lanes = <7>;
++				data-lanes = <0 1 2 3>;
++				remote-endpoint = <&ov8856_ep>;
++			};
++		};
++	};
++};
++
++&tlmm {
++	cam-mipi-switch-hog {
++		gpio-hog;
++		gpios = <123 GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "cam-mipi-sw-ultrawide";
++	};
++};
++
++&cci_i2c1 {
++	/* ultra-wide, 8 MP */
++	camera@10 {
++		compatible = "ovti,ov8856";
++		reg = <0x10>;
++
++		clocks = <&gcc GCC_CAMSS_MCLK1_CLK>;
++		clock-names = "xvclk";
++		assigned-clocks = <&gcc GCC_CAMSS_MCLK1_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 45 GPIO_ACTIVE_LOW>;
++		pinctrl-0 = <&cam_mclk1_default>;
++		pinctrl-names = "default";
++
++		dovdd-supply = <&vreg_l12a>;
++		avdd-supply = <&cam_avdd_2p8>;
++		dvdd-supply = <&cam_vdig_1p2>;
++
++		orientation = <1>;
++		rotation = <270>;
++
++		port {
++			ov8856_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <360000000 180000000>;
++				remote-endpoint = <&camss_csiphy2_ep>;
++			};
++		};
++	};
++};

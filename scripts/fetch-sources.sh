@@ -62,6 +62,14 @@ fetch_pinned hexagonrpc-v0.5.0.tar.gz \
 fetch_pinned iio-sensor-proxy-3.9.tar.gz \
     af5edd307dcfa52dc3a242d13b7cc756e90a71640caf332efbad960e21649ae4 \
     https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/-/archive/3.9/iio-sensor-proxy-3.9.tar.gz
+# Camera stack (rootfs/camera/build-camera.sh): libcamera with the software
+# ISP, and the PipeWire version of noble for its libcamera plugin.
+fetch_pinned libcamera-0.8.0.tar.gz \
+    400d3ca7e3acc3ecd5227fb24e6b64395a0979c7107eed41f15fc804ba03494c \
+    https://gitlab.freedesktop.org/camera/libcamera/-/archive/v0.8.0/libcamera-v0.8.0.tar.gz
+fetch_pinned pipewire-1.0.5.tar.gz \
+    c5a5de26d684a1a84060ad7b6131654fb2835e03fccad85059be92f8e3ffe993 \
+    https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.0.5/pipewire-1.0.5.tar.gz
 fetch_pinned meson-1.7.2.tar.gz \
     4d40d63aa748a9c139cc41ab9bffe43edd113c5639d78bde81544ca955aea890 \
     https://github.com/mesonbuild/meson/releases/download/1.7.2/meson-1.7.2.tar.gz

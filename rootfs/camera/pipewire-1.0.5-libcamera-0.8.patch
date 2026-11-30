@@ -1,0 +1,147 @@
+--- a/spa/plugins/libcamera/libcamera-device.cpp	2024-04-15 07:33:15.000000000 +0000
++++ b/spa/plugins/libcamera/libcamera-device.cpp	2026-11-30 09:02:48.643131813 +0000
+@@ -74,7 +74,7 @@
+ 	const ControlList &props = camera->properties();
+ 
+ 	if (auto model = props.get(properties::Model))
+-		return std::move(model.value());
++		return std::string(*model);
+ 
+ 	return camera->id();
+ }
+@@ -85,11 +85,11 @@
+ 
+ 	if (auto location = props.get(properties::Location)) {
+ 		switch (location.value()) {
+-		case properties::CameraLocationFront:
++		case properties::LocationFront:
+ 			return "front";
+-		case properties::CameraLocationBack:
++		case properties::LocationBack:
+ 			return "back";
+-		case properties::CameraLocationExternal:
++		case properties::LocationExternal:
+ 			return "external";
+ 		}
+ 	}
+@@ -215,7 +215,7 @@
+ }
+ 
+ static const struct spa_device_methods impl_device = {
+-	SPA_VERSION_DEVICE_METHODS,
++	.version = SPA_VERSION_DEVICE_METHODS,
+ 	.add_listener = impl_add_listener,
+ 	.sync = impl_sync,
+ 	.enum_params = impl_enum_params,
+--- a/spa/plugins/libcamera/libcamera-manager.cpp	2024-04-15 07:33:15.000000000 +0000
++++ b/spa/plugins/libcamera/libcamera-manager.cpp	2026-11-30 09:02:48.641875660 +0000
+@@ -352,7 +352,7 @@
+ }
+ 
+ static const struct spa_device_methods impl_device = {
+-	SPA_VERSION_DEVICE_METHODS,
++	.version = SPA_VERSION_DEVICE_METHODS,
+ 	.add_listener = impl_device_add_listener,
+ };
+ 
+--- a/spa/plugins/libcamera/libcamera-source.cpp	2024-04-15 07:33:15.000000000 +0000
++++ b/spa/plugins/libcamera/libcamera-source.cpp	2026-11-30 09:02:48.642030117 +0000
+@@ -905,7 +905,7 @@
+ }
+ 
+ static const struct spa_node_methods impl_node = {
+-	SPA_VERSION_NODE_METHODS,
++	.version = SPA_VERSION_NODE_METHODS,
+ 	.add_listener = impl_node_add_listener,
+ 	.set_callbacks = impl_node_set_callbacks,
+ 	.sync = impl_node_sync,
+--- a/spa/plugins/libcamera/libcamera-utils.cpp	2024-04-15 07:33:15.000000000 +0000
++++ b/spa/plugins/libcamera/libcamera-utils.cpp	2026-11-30 09:48:16.113233841 +0000
+@@ -74,6 +74,10 @@
+ 	Request *request = impl->requestPool[buffer_id].get();
+ 	Stream *stream = port->streamConfig.stream();
+ 	FrameBuffer *buffer = impl->allocator->buffers(stream)[buffer_id].get();
++	/* recycled twice before streaming: the request is already prepared
++	 * (and pending); adding the buffer again fails and loses the buffer */
++	if (request->findBuffer(stream) == buffer)
++		return 0;
+ 	if ((res = request->addBuffer(stream, buffer)) < 0) {
+ 		spa_log_warn(impl->log, "can't add buffer %u for request: %s",
+ 				buffer_id, spa_strerror(res));
+@@ -141,9 +145,8 @@
+ 			munmap(SPA_PTROFF(b->ptr, -d[0].mapoffset, void),
+ 					d[0].maxsize - d[0].mapoffset);
+ 		}
+-		if (SPA_FLAG_IS_SET(b->flags, BUFFER_FLAG_ALLOCATED)) {
+-			close(d[0].fd);
+-		}
++		/* the dmabuf fds belong to libcamera FrameBuffers (closed by
++		 * freeBuffers() below); closing them here too double-closes */
+ 		d[0].type = SPA_ID_INVALID;
+ 	}
+ 
+@@ -162,19 +165,20 @@
+ 
+ #define MAKE_FMT(pix,fmt,mt,mst) { pix, SPA_VIDEO_FORMAT_ ##fmt, SPA_MEDIA_TYPE_ ##mt, SPA_MEDIA_SUBTYPE_ ##mst }
+ static const struct format_info format_info[] = {
+-	/* RGB formats */
++	/* RGB formats. libcamera uses DRM fourccs (a little-endian word,
++	 * ABGR8888 = bytes R,G,B,A), SPA names the bytes in memory order. */
+ 	MAKE_FMT(formats::RGB565, RGB16, video, raw),
+ 	MAKE_FMT(formats::RGB565_BE, RGB16, video, raw),
+-	MAKE_FMT(formats::RGB888, RGB, video, raw),
+-	MAKE_FMT(formats::BGR888, BGR, video, raw),
+-	MAKE_FMT(formats::XRGB8888, xRGB, video, raw),
+-	MAKE_FMT(formats::XBGR8888, xBGR, video, raw),
+-	MAKE_FMT(formats::RGBX8888, RGBx, video, raw),
+-	MAKE_FMT(formats::BGRX8888, BGRx, video, raw),
+-	MAKE_FMT(formats::ARGB8888, ARGB, video, raw),
+-	MAKE_FMT(formats::ABGR8888, ABGR, video, raw),
+-	MAKE_FMT(formats::RGBA8888, RGBA, video, raw),
+-	MAKE_FMT(formats::BGRA8888, BGRA, video, raw),
++	MAKE_FMT(formats::RGB888, BGR, video, raw),
++	MAKE_FMT(formats::BGR888, RGB, video, raw),
++	MAKE_FMT(formats::XRGB8888, BGRx, video, raw),
++	MAKE_FMT(formats::XBGR8888, RGBx, video, raw),
++	MAKE_FMT(formats::RGBX8888, xBGR, video, raw),
++	MAKE_FMT(formats::BGRX8888, xRGB, video, raw),
++	MAKE_FMT(formats::ARGB8888, BGRA, video, raw),
++	MAKE_FMT(formats::ABGR8888, RGBA, video, raw),
++	MAKE_FMT(formats::RGBA8888, ABGR, video, raw),
++	MAKE_FMT(formats::BGRA8888, ARGB, video, raw),
+ 
+ 	MAKE_FMT(formats::YUYV, YUY2, video, raw),
+ 	MAKE_FMT(formats::YVYU, YVYU, video, raw),
+@@ -502,6 +506,11 @@
+ 	ctrl_id = it->first;
+ 	ctrl_info = it->second;
+ 
++	/* array controls (e.g. ColourGains) have no scalar range to offer */
++	if (ctrl_info.min().isArray() || ctrl_info.max().isArray() ||
++	    ctrl_info.def().isArray())
++		goto next;
++
+ 	id = control_to_prop_id(impl, ctrl_id->id());
+ 
+ 	spa_pod_builder_init(&b, buffer, sizeof(buffer));
+@@ -682,11 +691,16 @@
+ 		spa_log_error(impl->log, "nothing is queued");
+ 		return;
+ 	}
+-	buffer_id = port->ring_ids[index & MASK_BUFFERS];
+-	spa_ringbuffer_read_update(&port->ring, index + 1);
++	/* several requests can complete per eventfd wakeup (the counter adds
++	 * up): take all of them, or the rest stay in the ring and the stream
++	 * runs out of buffers after a few frames */
++	while (spa_ringbuffer_get_read_index(&port->ring, &index) >= 1) {
++		buffer_id = port->ring_ids[index & MASK_BUFFERS];
++		spa_ringbuffer_read_update(&port->ring, index + 1);
+ 
+-	b = &port->buffers[buffer_id];
+-	spa_list_append(&port->queue, &b->link);
++		b = &port->buffers[buffer_id];
++		spa_list_append(&port->queue, &b->link);
++	}
+ 
+ 	io = port->io;
+ 	if (io == NULL) {

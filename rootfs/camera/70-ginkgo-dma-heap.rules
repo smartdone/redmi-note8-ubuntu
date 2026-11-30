@@ -1,0 +1,3 @@
+# libcamera's software ISP allocates its frame buffers from the DMA-BUF system
+# heap; let the desktop user and the video group (PipeWire) open it.
+SUBSYSTEM=="dma_heap", KERNEL=="system", GROUP="video", MODE="0660", TAG+="uaccess"

@@ -5,7 +5,8 @@ Xiaomi Redmi Note 8 (`ginkgo`, Snapdragon 665 / SM6125), using the upstream
 device tree `sm6125-xiaomi-ginkgo.dts` that is in Linux since 2025.
 
 Status: **bring-up, daily-usable desktop**: GNOME with GPU acceleration,
-touch, Wi‑Fi, Bluetooth, battery, suspend, speaker and auto-rotate work;
+touch, Wi‑Fi, Bluetooth, battery, suspend, speaker, auto-rotate and the
+ultra-wide camera work;
 see the table for what is missing. Tested on a Redmi Note 8 with the Huaxing
 FT8719 panel.
 
@@ -29,7 +30,8 @@ FT8719 panel.
 | Suspend | s2idle (no PSCI SYSTEM_SUSPEND), CPU/cluster power collapse via PSCI OSI | Power key suspends (only blanks while a computer is on USB); Power wakes; 3 min idle on battery |
 | Speaker | ADSP (q6 APR) + MAX98937 amp on primary MI2S, own driver | Android calls the amp max98927L; UCM profile in `rootfs/alsa-ucm2/`, PipeWire sink "Speaker" |
 | Sensors, auto-rotate | BMI160 accel, stk3x3x light/proximity, ak0991x compass on the ADSP sensor PD (SSC) | hexagonrpcd + libssc + iio-sensor-proxy (SSC build), see `rootfs/sensors/`; GNOME auto-rotate works |
-| Headphones, microphones, cellular, camera | **not yet** | stage 2+ |
+| Camera | ultra-wide OV8856 (8 MP) works: CAMSS (SDM660 block) + CCI, libcamera 0.8 software ISP, PipeWire, GNOME Snapshot | identified on this phone: main S5KGM1, front OV13855, depth OV02A10, macro GC2375H; those need drivers or DT work still. Kernel: `kernel/patches/0030`–`0034` (incl. three fixes to mainline camss); userspace: `rootfs/camera/` |
+| Headphones, microphones, cellular | **not yet** | stage 2+ |
 
 ## Sources and versions
 
@@ -46,13 +48,15 @@ e.g. to prepare an offline build):
 
 | Component | Version | Upstream | Our changes |
 |---|---|---|---|
-| Linux | 7.3.5 (stable tarball) | https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.5.tar.xz | `kernel/patches/` (28 patches: DT for display, GPU, modem/Wi‑Fi, Bluetooth, battery, audio, FastRPC, CPU idle; new drivers for the Huaxing FT8719 panel, FT8719 SPI touch, PMI632 battery monitor, MAX98937 amp; fixes for ath10k, dwc3, geni serial, q6asm), config fragment `kernel/ginkgo.config` |
+| Linux | 7.3.5 (stable tarball) | https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.5.tar.xz | `kernel/patches/` (33 patches: DT for display, GPU, modem/Wi‑Fi, Bluetooth, battery, audio, FastRPC, CPU idle, cameras; new drivers for the Huaxing FT8719 panel, FT8719 SPI touch, PMI632 battery monitor, MAX98937 amp; fixes for ath10k, dwc3, geni serial, q6asm, camss), config fragment `kernel/ginkgo.config` |
 | Ubuntu | 24.04 LTS (noble), arm64 | ports.ubuntu.com (debootstrap + apt at build time) | `scripts/build-rootfs.sh`, `rootfs/` |
 | AOSP mkbootimg | commit `d2bb0af5ba6d` | https://android.googlesource.com/platform/system/tools/mkbootimg | — |
 | libssc | 0.4.4 | https://codeberg.org/DylanVanAssche/libssc | — |
 | hexagonrpc (hexagonrpcd) | 0.5.0 | https://github.com/linux-msm/hexagonrpc | — |
 | iio-sensor-proxy | 3.9, `-Dssc-support=enabled` | https://gitlab.freedesktop.org/hadess/iio-sensor-proxy | `rootfs/sensors/iio-sensor-proxy-3.9-claim-during-startup.patch` |
-| meson (build tool for the three above) | 1.7.2 | https://github.com/mesonbuild/meson | — |
+| libcamera | 0.8.0, simple pipeline + software ISP | https://gitlab.freedesktop.org/camera/libcamera | `rootfs/camera/libcamera-0.8.0-ov8856.patch` (OV8856 sensor helper and properties) |
+| PipeWire (libcamera plugin only) | 1.0.5 (noble's version) | https://gitlab.freedesktop.org/pipewire/pipewire | `rootfs/camera/pipewire-1.0.5-libcamera-0.8.patch` (libcamera 0.8 API, stalls after a few frames, RGB byte order, array controls, double fd close) |
+| meson (build tool for the sources above) | 1.7.2 | https://github.com/mesonbuild/meson | — |
 | FT8719 touch firmware | v0x09 (Huaxing) | LineageOS `android_kernel_xiaomi_sm6125` @ `f5bcc3d7` (converted from the GPL C array) | — |
 | ath10k `firmware-5.bin` (WCN3990) | linux-firmware @ `b142c2e0` | https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git | — |
 | Adreno `a630_sqe.fw` | linux-firmware @ `75f16899` | same | — |
@@ -127,12 +131,16 @@ rootfs/                  files installed into the rootfs: display-panels/ (notch
                          ginkgo-keys/ (power key + screenshot user service),
                          alsa-ucm2/ (sound card use case profile),
                          sensors/ (hexagonrpcd unit, udev rule, sensor stack build),
+                         camera/ (libcamera + PipeWire plugin build, patches, rules),
                          firefox/ (Mozilla APT repository: native arm64 Firefox)
 tools/                   phone helpers: pssh (SSH), psh (rescue telnet),
                          fastboot-boot, reboot-into, deploy-modules;
                          phone/ (debug helpers run on the phone: GPIO v2, amp regs)
 tools/patchgen/          generators and sources for kernel/patches/ (DT edits,
                          new drivers), so patches can be regenerated
+tools/camera-probe/      bring-up helper module: camera clocks/supplies on, to
+                         identify the sensors over CCI
+tools/camera/            raw10-to-png.py: look at a raw CAMSS capture
 ```
 
 Nothing is kept outside this directory except the docker image `ginkgo-build`

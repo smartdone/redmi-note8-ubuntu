@@ -14,6 +14,8 @@ and tools/patchgen/ scripts say which one each value came from.
 | `downstream-ginkgo-max98937/max98937.{c,h}` | Vendor driver of the speaker amp (Android calls it max98927L; it is a MAX98937, rev 0x43 at 0x0600). Register map, init tables and the unmute sequence for `kernel/patches/0027-*` | https://github.com/tejas101k/kernel_xiaomi_ginkgo branch `fifteen`, `techpack/audio/asoc/codecs/max98937/` |
 | `stock-dt/stock-boot-trinket.dts` | Decompiled DTB of the stock (LineageOS 22.2) `boot.img` of this phone | `backup/boot.img` |
 | `stock-dt/stock-dtbo-overlay.dts` | Decompiled stock dtbo overlay (panels, touch `touchpad` on `qupv3_se2_spi`, icnss, …) | `backup/dtbo.img` |
+| `ginkgo-camera-vendor/` | Camera config (`camera_config.xml`) and sensor/actuator libraries from this phone's vendor partition: which sensors each slot can have, CSI lanes, mount angles, I2C addresses (decoded from the libraries). Proprietary, local only. | this phone, `/vendor/etc/camera/camera_config.xml`, `/vendor/lib/libmmcamera_ginkgo_*.so`, `libactuator_ginkgo_*.so` |
+| `libcamera-src/`, `pipewire-src/` | Unpacked copies of the camera stack sources (from `sources/`) to read. | `sources/libcamera-0.8.0.tar.gz`, `sources/pipewire-1.0.5.tar.gz` |
 
 Upstream discussions referenced in the log (not downloaded):
 

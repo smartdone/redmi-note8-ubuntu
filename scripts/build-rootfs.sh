@@ -65,7 +65,7 @@ if [ "$DESKTOP" = 1 ]; then
         fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
         xdg-user-dirs-gtk gsettings-desktop-schemas dconf-cli \
         mesa-utils pipewire wireplumber gnome-screenshot libnotify-bin eog \
-        gnome-menus"
+        gnome-menus gnome-snapshot"
     # Firefox from Mozilla's APT repository (native arm64 deb); Ubuntu's own
     # firefox package is a snap wrapper and snapd needs AppArmor. Repository
     # files and the signing key are in rootfs/firefox/.
@@ -303,6 +303,30 @@ if [ -d /src/firmware/phone/sensors-persist/registry/registry ]; then
     chroot "$ROOT" chown -R fastrpc:fastrpc /usr/share/qcom/sm6125/Xiaomi/ginkgo/sensors/registry
 fi
 chroot "$ROOT" systemctl enable hexagonrpcd-ginkgo-sensorspd
+
+# ---- cameras (CAMSS raw sensors through libcamera, see rootfs/camera/) -----
+# libcamera 0.8 with the software ISP (noble's 0.2 has none) in /usr/local,
+# PipeWire's libcamera plugin rebuilt against it (with fixes for buffer
+# handling and RGB format mapping), the DMA-BUF system heap for its buffers,
+# and the raw CAMSS video nodes hidden from WirePlumber. GNOME Snapshot is
+# the camera app.
+if [ "$DESKTOP" = 1 ]; then
+    rm -rf "$ROOT/tmp/camera"; mkdir -p "$ROOT/tmp/camera"
+    for t in meson-1.7.2 libcamera-0.8.0 pipewire-1.0.5; do
+        tar -C "$ROOT/tmp/camera" -xzf "/src/sources/$t.tar.gz"
+    done
+    cp /src/rootfs/camera/build-camera.sh /src/rootfs/camera/*.patch "$ROOT/tmp/camera/"
+    chroot "$ROOT" /bin/bash /tmp/camera/build-camera.sh
+    rm -rf "$ROOT/tmp/camera"
+    # gnome-snapshot depends on noble's GStreamer libcamera 0.2 plugin, which
+    # would open the cameras behind PipeWire's back: move it out of the way.
+    P=/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstlibcamera.so
+    chroot "$ROOT" dpkg-divert --local --rename --divert "$P.libcamera0.2-disabled" --add "$P"
+    install -m 0644 /src/rootfs/camera/70-ginkgo-dma-heap.rules "$ROOT/etc/udev/rules.d/"
+    install -m 0644 /src/rootfs/camera/ginkgo-camera.conf "$ROOT/etc/modules-load.d/"
+    install -D -m 0644 /src/rootfs/camera/51-ginkgo-camss.lua \
+        "$ROOT/etc/wireplumber/main.lua.d/51-ginkgo-camss.lua"
+fi
 
 # Stable addresses. The WCN39xx has no Bluetooth/Wi-Fi address of its own
 # (Android reads them from modem NV over QMI): Bluetooth comes up unconfigured

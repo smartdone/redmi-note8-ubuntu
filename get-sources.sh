@@ -24,6 +24,8 @@ AOSP mkbootimg         d2bb0af5ba6d   https://android.googlesource.com/platform/
 libssc                 0.4.4          https://codeberg.org/DylanVanAssche/libssc
 hexagonrpc             0.5.0          https://github.com/linux-msm/hexagonrpc
 iio-sensor-proxy       3.9 (+patch)   https://gitlab.freedesktop.org/hadess/iio-sensor-proxy
+libcamera              0.8.0 (+patch) https://gitlab.freedesktop.org/camera/libcamera
+PipeWire (plugin)      1.0.5 (+patch) https://gitlab.freedesktop.org/pipewire/pipewire
 meson                  1.7.2          https://github.com/mesonbuild/meson
 FT8719 touch firmware  v0x09          LineageOS android_kernel_xiaomi_sm6125 @ f5bcc3d7
 ath10k firmware-5.bin  WCN3990        linux-firmware @ b142c2e0
