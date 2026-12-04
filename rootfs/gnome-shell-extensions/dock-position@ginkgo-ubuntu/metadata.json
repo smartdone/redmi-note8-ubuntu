@@ -1,0 +1,8 @@
+{
+    "uuid": "dock-position@ginkgo-ubuntu",
+    "name": "Dock position menu",
+    "description": "Long press (or right click) on an empty part of the Ubuntu Dock to move it to the left, right or bottom edge of the screen.",
+    "shell-version": [
+        "46"
+    ]
+}

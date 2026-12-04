@@ -403,7 +403,7 @@ show-battery-percentage=true
 text-scaling-factor=1.0
 
 [org/gnome/shell]
-enabled-extensions=['screen-shape@ginkgo-ubuntu', 'auto-brightness@ginkgo-ubuntu']
+enabled-extensions=['screen-shape@ginkgo-ubuntu', 'auto-brightness@ginkgo-ubuntu', 'dock-position@ginkgo-ubuntu']
 
 # Ubuntu Dock (enabled by the ubuntu session mode): always visible along the
 # bottom, the long edge of the portrait screen fits more icons than the side.
