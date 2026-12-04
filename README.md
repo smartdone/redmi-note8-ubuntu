@@ -14,7 +14,7 @@ FT8719 panel.
 
 | Part | State | Notes |
 |---|---|---|
-| Boot | stock bootloader → boot.img → initramfs → Ubuntu | `fastboot boot`, nothing flashed to boot |
+| Boot | stock bootloader → boot.img → initramfs → Ubuntu | `fastboot flash boot out/boot.img`: Power button boots straight into Ubuntu (`fastboot boot` for testing) |
 | Display | MSM DPU + DSI + Huaxing FT8719 panel driver, GNOME at 2x | top bar kept clear of the notch/corners by the screen-shape extension |
 | GPU | Adreno 610, Mesa freedreno (FD610) | zap shader copied from the vendor partition at boot |
 | CPU | cpufreq-hw, schedutil | little 0.3–1.8 GHz, big 0.3–2.0 GHz |
