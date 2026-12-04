@@ -12,6 +12,10 @@ BUILD="build-essential ninja-build pkg-config cmake python3-dev protobuf-compile
        protobuf-c-compiler libglib2.0-dev libqrtr-glib-dev libqmi-glib-dev
        libmbim-glib-dev libprotobuf-c-dev libgudev-1.0-dev libpolkit-gobject-1-dev
        libsystemd-dev systemd-dev"
+# Only build dependencies that were not there before are removed afterwards
+# (systemd-dev, for one, may already be in the image: purging it would take
+# systemd-sysv, and with it init, along).
+before=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '/^ii/ {print $2}' | sort)
 apt-get install -y --no-install-recommends $RUNTIME $BUILD
 MESON="python3 /tmp/sensors/meson-1.7.2/meson.py"
 
@@ -30,6 +34,7 @@ rm -rf /usr/lib/aarch64-linux-gnu/systemd
 ldconfig
 
 apt-mark manual $RUNTIME >/dev/null
-apt-get purge -y $BUILD
+added=$(printf '%s\n' $BUILD | sort | comm -23 - <(echo "$before"))
+[ -n "$added" ] && apt-get purge -y $added
 apt-get autoremove -y --purge
 apt-get clean
