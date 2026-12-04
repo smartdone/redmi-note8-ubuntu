@@ -65,7 +65,7 @@ if [ "$DESKTOP" = 1 ]; then
         fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
         xdg-user-dirs-gtk gsettings-desktop-schemas dconf-cli \
         mesa-utils pipewire wireplumber gnome-screenshot libnotify-bin eog \
-        gnome-menus gnome-snapshot"
+        gnome-menus gnome-snapshot gnome-shell-extension-ubuntu-dock"
     # Firefox from Mozilla's APT repository (native arm64 deb); Ubuntu's own
     # firefox package is a snap wrapper and snapd needs AppArmor. Repository
     # files and the signing key are in rootfs/firefox/.
@@ -404,6 +404,16 @@ text-scaling-factor=1.0
 
 [org/gnome/shell]
 enabled-extensions=['screen-shape@ginkgo-ubuntu', 'auto-brightness@ginkgo-ubuntu']
+
+# Ubuntu Dock (enabled by the ubuntu session mode): always visible along the
+# bottom, the long edge of the portrait screen fits more icons than the side.
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+dock-fixed=true
+extend-height=true
+dash-max-icon-size=40
+show-trash=false
+show-mounts=false
 
 [org/gnome/desktop/a11y/applications]
 screen-keyboard-enabled=true
