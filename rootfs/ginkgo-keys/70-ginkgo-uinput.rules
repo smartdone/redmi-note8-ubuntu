@@ -1,0 +1,3 @@
+# ginkgo-keys (user session service) re-injects Volume down through uinput:
+# give the active seat user access, like the other input devices it handles.
+SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"

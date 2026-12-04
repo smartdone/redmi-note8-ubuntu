@@ -445,10 +445,14 @@ EOF
     # rootfs/alsa-ucm2/; PipeWire/WirePlumber pick it up.
     cp -r /src/rootfs/alsa-ucm2/. "$ROOT/usr/share/alsa/ucm2/"
     # Phone keys: power = screen off + suspend / wake, hold = power-off dialog,
-    # volume down + power = screenshot (rootfs/ginkgo-keys/).
+    # volume down + power = screenshot without changing the volume
+    # (rootfs/ginkgo-keys/).
     install -m 0755 /src/rootfs/ginkgo-keys/ginkgo-keys "$ROOT/usr/local/bin/ginkgo-keys"
     install -m 0644 /src/rootfs/ginkgo-keys/ginkgo-keys.service "$ROOT/usr/lib/systemd/user/ginkgo-keys.service"
     install -D -m 0644 /src/rootfs/ginkgo-keys/logind-power-key.conf "$ROOT/etc/systemd/logind.conf.d/10-ginkgo-power-key.conf"
+    # Volume down is re-injected through uinput (not part of the chord)
+    install -m 0644 /src/rootfs/ginkgo-keys/70-ginkgo-uinput.rules "$ROOT/etc/udev/rules.d/"
+    install -m 0644 /src/rootfs/ginkgo-keys/ginkgo-keys-modules.conf "$ROOT/etc/modules-load.d/ginkgo-keys.conf"
     chroot "$ROOT" systemctl --global enable ginkgo-keys.service
     chroot "$ROOT" dconf update
     chroot "$ROOT" systemctl set-default graphical.target
