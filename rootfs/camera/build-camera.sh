@@ -8,6 +8,8 @@
 #   PipeWire 1.0.5 libcamera SPA plugin (noble's PipeWire version), rebuilt
 #     against it -> /usr/lib/aarch64-linux-gnu/spa-0.2/libcamera, the path of
 #     noble's libspa-0.2-libcamera package (which must not be installed).
+#   PipeWire 1.0.5 GStreamer plugin (pipewiresrc, used by GNOME Snapshot)
+#     with the image orientation fix, in place of noble's (dpkg-divert).
 # Then removes the build dependencies.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -30,27 +32,35 @@ apt-get install -y --no-install-recommends $RUNTIME $BUILD
 MESON="python3 /tmp/camera/meson-1.7.2/meson.py"
 
 (cd libcamera-v0.8.0 &&
- patch -p1 < ../libcamera-0.8.0-ov8856.patch &&
+ patch -p1 < ../libcamera-0.8.0-ginkgo-sensors.patch &&
  $MESON setup build --prefix=/usr/local --buildtype=release \
      -Dpipelines=simple -Dipas=softisp -Dsoftisp-gpu=enabled \
      -Dcam=enabled -Dcam-output-kms=disabled -Dcam-output-sdl2=disabled \
      -Dgstreamer=enabled -Dqcam=disabled -Dlc-compliance=disabled \
      -Dpycamera=disabled -Ddocumentation=disabled -Dtracing=disabled \
      -Dtest=false -Dudev=enabled -Dv4l2=enabled &&
- ninja -C build && DESTDIR=$DESTDIR ninja -C build install)
+ ninja -C build && DESTDIR=$DESTDIR ninja -C build install &&
+ # staging (DESTDIR) in a throwaway container: also install it there, for
+ # building the PipeWire plugin against it
+ if [ -n "$DESTDIR" ]; then DESTDIR= ninja -C build install >/dev/null; fi)
 
-# PipeWire's libcamera plugin only; builds against the staged libcamera.
-export PKG_CONFIG_PATH=$DESTDIR/usr/local/lib/aarch64-linux-gnu/pkgconfig
-export PKG_CONFIG_SYSROOT_DIR=${DESTDIR:-/}
+# PipeWire's libcamera and GStreamer plugins only.
+export PKG_CONFIG_PATH=/usr/local/lib/aarch64-linux-gnu/pkgconfig
 (cd pipewire-1.0.5 &&
  for p in ../pipewire-1.0.5-*.patch; do [ -e "$p" ] && patch -p1 < "$p"; done
  $MESON setup build --prefix=/usr --buildtype=release -Dcpp_std=c++20 \
      -Dauto_features=disabled -Dspa-plugins=enabled -Dlibcamera=enabled \
+     -Dgstreamer=enabled -Dgstreamer-device-provider=enabled \
      -Dsession-managers=[] -Dexamples=disabled -Dtests=disabled \
      -Dman=disabled -Ddocs=disabled &&
- ninja -C build spa/plugins/libcamera/libspa-libcamera.so &&
+ ninja -C build spa/plugins/libcamera/libspa-libcamera.so src/gst/libgstpipewire.so &&
  install -D -m 0644 build/spa/plugins/libcamera/libspa-libcamera.so \
-     $DESTDIR/usr/lib/aarch64-linux-gnu/spa-0.2/libcamera/libspa-libcamera.so)
+     $DESTDIR/usr/lib/aarch64-linux-gnu/spa-0.2/libcamera/libspa-libcamera.so &&
+ GST=/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstpipewire.so &&
+ if [ -z "$DESTDIR" ]; then
+     dpkg-divert --local --rename --divert $GST.noble --add $GST
+ fi &&
+ install -D -m 0644 build/src/gst/libgstpipewire.so $DESTDIR$GST)
 [ -z "$DESTDIR" ] && ldconfig
 
 if [ -z "$DESTDIR" ]; then

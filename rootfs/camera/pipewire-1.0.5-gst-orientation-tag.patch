@@ -1,0 +1,24 @@
+--- a/src/gst/gstpipewiresrc.c
++++ b/src/gst/gstpipewiresrc.c
+@@ -1016,6 +1016,13 @@
+                       : FALSE;
+ 
+   pwsrc->negotiated = pwsrc->caps != NULL;
++
++  /*
++   * A new format (e.g. after switching cameras) starts a new stream: the
++   * sticky image-orientation tag of the previous one is gone, so send the
++   * transform again with the first buffer even when it is the same value.
++   */
++  pwsrc->transform_value = (enum spa_meta_videotransform_value) UINT32_MAX;
+ 
+   if (pwsrc->negotiated) {
+     const struct spa_pod *params[4];
+@@ -1318,6 +1325,7 @@
+   pwsrc->eos = false;
+   gst_buffer_replace (&pwsrc->last_buffer, NULL);
+   gst_caps_replace(&pwsrc->caps, NULL);
++  pwsrc->transform_value = (enum spa_meta_videotransform_value) UINT32_MAX;
+   pw_thread_loop_unlock (pwsrc->core->loop);
+ 
+   return TRUE;

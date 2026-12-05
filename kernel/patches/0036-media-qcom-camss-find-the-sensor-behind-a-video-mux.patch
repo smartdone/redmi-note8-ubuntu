@@ -1,0 +1,49 @@
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -4607,13 +4607,18 @@
+ struct media_pad *camss_find_sensor_pad(struct media_entity *entity)
+ {
+ 	struct media_pad *pad;
++	unsigned int i;
+ 
+ 	while (1) {
+-		pad = &entity->pads[0];
+-		if (!(pad->flags & MEDIA_PAD_FL_SINK))
+-			return NULL;
++		/*
++		 * The sink pad with an enabled link: not necessarily the first
++		 * one, e.g. on a video-mux.
++		 */
++		pad = NULL;
++		for (i = 0; i < entity->num_pads && !pad; i++)
++			if (entity->pads[i].flags & MEDIA_PAD_FL_SINK)
++				pad = media_pad_remote_pad_first(&entity->pads[i]);
+ 
+-		pad = media_pad_remote_pad_first(pad);
+ 		if (!pad || !is_media_entity_v4l2_subdev(pad->entity))
+ 			return NULL;
+ 
+--- a/drivers/media/platform/qcom/camss/camss-video.c
++++ b/drivers/media/platform/qcom/camss/camss-video.c
+@@ -284,6 +284,10 @@
+ 		ret = v4l2_subdev_call(subdev, video, s_stream, 1);
+ 		if (ret < 0 && ret != -ENOIOCTLCMD)
+ 			goto error;
++
++		/* a video-mux starts and stops its active input itself */
++		if (entity->function == MEDIA_ENT_F_VID_MUX)
++			break;
+ 	}
+ 
+ 	return 0;
+@@ -325,6 +329,10 @@
+ 			dev_err(video->camss->dev, "Video pipeline stop failed: %d\n", ret);
+ 			return;
+ 		}
++
++		/* a video-mux starts and stops its active input itself */
++		if (entity->function == MEDIA_ENT_F_VID_MUX)
++			break;
+ 	}
+ 
+ 	video_device_pipeline_stop(vdev);

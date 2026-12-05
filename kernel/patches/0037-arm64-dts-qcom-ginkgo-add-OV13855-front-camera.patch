@@ -1,0 +1,114 @@
+--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
+@@ -385,21 +385,12 @@
+ 			camss_csiphy2_ep: endpoint {
+ 				clock-lanes = <7>;
+ 				data-lanes = <0 1 2 3>;
+-				remote-endpoint = <&ov8856_ep>;
++				remote-endpoint = <&cam_mux_out>;
+ 			};
+ 		};
+ 	};
+ };
+ 
+-&tlmm {
+-	cam-mipi-switch-hog {
+-		gpio-hog;
+-		gpios = <123 GPIO_ACTIVE_HIGH>;
+-		output-high;
+-		line-name = "cam-mipi-sw-ultrawide";
+-	};
+-};
+-
+ &cci_i2c1 {
+ 	/* ultra-wide, 8 MP */
+ 	camera@10 {
+@@ -426,8 +417,88 @@
+ 			ov8856_ep: endpoint {
+ 				data-lanes = <1 2 3 4>;
+ 				link-frequencies = /bits/ 64 <360000000 180000000>;
++				remote-endpoint = <&cam_mux_in_uw>;
++			};
++		};
++	};
++};
++
++/ {
++	/* MCLK2 routed to the front camera (gpio100) */
++	cam_mclk2_front: clock-cam-mclk2-front {
++		compatible = "gpio-gate-clock";
++		clocks = <&gcc GCC_CAMSS_MCLK2_CLK>;
++		#clock-cells = <0>;
++		enable-gpios = <&tlmm 100 GPIO_ACTIVE_HIGH>;
++		/* the MCLK2 pin, for both cameras on it */
++		pinctrl-0 = <&cam_mclk2_default>;
++		pinctrl-names = "default";
++	};
++
++	/* CSIPHY2 lanes: 0 = front camera, 1 = ultra-wide */
++	cam_mipi_mux: mux-controller-cam-mipi {
++		compatible = "gpio-mux";
++		#mux-control-cells = <0>;
++		mux-gpios = <&tlmm 123 GPIO_ACTIVE_HIGH>;
++	};
++
++	video-mux-csiphy2 {
++		compatible = "video-mux";
++		mux-controls = <&cam_mipi_mux>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++
++			cam_mux_in_front: endpoint {
++				remote-endpoint = <&ov13855_ep>;
++			};
++		};
++
++		port@1 {
++			reg = <1>;
++
++			cam_mux_in_uw: endpoint {
++				remote-endpoint = <&ov8856_ep>;
++			};
++		};
++
++		port@2 {
++			reg = <2>;
++
++			cam_mux_out: endpoint {
+ 				remote-endpoint = <&camss_csiphy2_ep>;
+ 			};
+ 		};
+ 	};
++};
++
++&cci_i2c1 {
++	/* front, 13 MP */
++	camera@36 {
++		compatible = "ovti,ov13855";
++		reg = <0x36>;
++
++		clocks = <&cam_mclk2_front>;
++		assigned-clocks = <&gcc GCC_CAMSS_MCLK2_CLK>;
++		assigned-clock-rates = <24000000>;
++
++		reset-gpios = <&tlmm 42 GPIO_ACTIVE_LOW>;
++
++		dovdd-supply = <&vreg_l12a>;
++		avdd-supply = <&cam_avdd_2p8>;
++		dvdd-supply = <&cam_vdig_1p2>;
++
++		orientation = <0>;
++		rotation = <90>;
++
++		port {
++			ov13855_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <551000000 275500000>;
++				remote-endpoint = <&cam_mux_in_front>;
++			};
++		};
++	};
+ };

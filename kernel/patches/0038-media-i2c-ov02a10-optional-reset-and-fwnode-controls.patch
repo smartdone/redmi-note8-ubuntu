@@ -1,0 +1,41 @@
+--- a/drivers/media/i2c/ov02a10.c
++++ b/drivers/media/i2c/ov02a10.c
+@@ -733,6 +733,7 @@
+ 
+ static int ov02a10_initialize_controls(struct ov02a10 *ov02a10)
+ {
++	struct v4l2_fwnode_device_properties props;
+ 	const struct ov02a10_mode *mode;
+ 	struct v4l2_ctrl_handler *handler;
+ 	struct v4l2_ctrl *ctrl;
+@@ -744,7 +745,7 @@
+ 
+ 	handler = &ov02a10->ctrl_handler;
+ 	mode = ov02a10->cur_mode;
+-	ret = v4l2_ctrl_handler_init(handler, 7);
++	ret = v4l2_ctrl_handler_init(handler, 9);
+ 	if (ret)
+ 		return ret;
+ 
+@@ -786,6 +787,12 @@
+ 				     ARRAY_SIZE(ov02a10_test_pattern_menu) - 1,
+ 				     0, 0, ov02a10_test_pattern_menu);
+ 
++	ret = v4l2_fwnode_device_parse(ov02a10->dev, &props);
++	if (ret)
++		goto err_free_handler;
++
++	v4l2_ctrl_new_fwnode_properties(handler, &ov02a10_ctrl_ops, &props);
++
+ 	if (handler->error) {
+ 		ret = handler->error;
+ 		dev_err(ov02a10->dev, "failed to init controls(%d)\n", ret);
+@@ -896,7 +903,7 @@
+ 		return dev_err_probe(dev, PTR_ERR(ov02a10->pd_gpio),
+ 				     "failed to get powerdown-gpios\n");
+ 
+-	ov02a10->rst_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
++	ov02a10->rst_gpio = devm_gpiod_get_optional(dev, "reset", GPIOD_OUT_HIGH);
+ 	if (IS_ERR(ov02a10->rst_gpio))
+ 		return dev_err_probe(dev, PTR_ERR(ov02a10->rst_gpio),
+ 				     "failed to get reset-gpios\n");

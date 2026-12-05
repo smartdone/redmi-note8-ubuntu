@@ -1,0 +1,101 @@
+--- a/src/ipa/libipa/camera_sensor_helper.cpp
++++ b/src/ipa/libipa/camera_sensor_helper.cpp
+@@ -850,6 +850,18 @@
+ 	}
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("ov64a40", CameraSensorHelperOv64a40)
++
++class CameraSensorHelperOv8856 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperOv8856()
++	{
++		/* From the mainline ov8856 driver: 1x gain = 128, black 64 (10-bit) */
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 128 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("ov8856", CameraSensorHelperOv8856)
+ 
+ class CameraSensorHelperOv8858 : public CameraSensorHelper
+ {
+@@ -886,7 +898,31 @@
+ 	}
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("ov13858", CameraSensorHelperOv13858)
++
++class CameraSensorHelperOv13855 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperOv13855()
++	{
++		/* As the OV13858: 1x gain = 128; black 64 (10-bit) */
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 128 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("ov13855", CameraSensorHelperOv13855)
+ 
++class CameraSensorHelperOv02a10 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperOv02a10()
++	{
++		/* From the mainline ov02a10 driver: 1x gain = 16, black 64 (10-bit) */
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 16 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("ov02a10", CameraSensorHelperOv02a10)
++
+ class CameraSensorHelperVd55g1 : public CameraSensorHelper
+ {
+ public:
+--- a/src/libcamera/sensor/camera_sensor_properties.cpp
++++ b/src/libcamera/sensor/camera_sensor_properties.cpp
+@@ -524,6 +524,20 @@
+ 				.hblankDelay = 2
+ 			},
+ 		} },
++		{ "ov8856", {
++			.unitCellSize = { 1120, 1120 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++				{ controls::draft::TestPatternModeColorBars, 1 },
++				/*
++				 * No corresponding test pattern mode for:
++				 * 2: "Top-Bottom Darker Color Bar"
++				 * 3: "Right-Left Darker Color Bar"
++				 * 4: "Bottom-Top Darker Color Bar"
++				 */
++			},
++			.sensorDelays = { },
++		} },
+ 		{ "ov8858", {
+ 			.unitCellSize = { 1120, 1120 },
+ 			.testPatternModes = {
+@@ -561,8 +575,24 @@
+ 				.gainDelay = 2,
+ 				.vblankDelay = 2,
+ 				.hblankDelay = 2
++			},
++		} },
++		{ "ov02a10", {
++			.unitCellSize = { 1750, 1750 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++				{ controls::draft::TestPatternModeColorBars, 1 },
+ 			},
++			.sensorDelays = { },
+ 		} },
++		{ "ov13855", {
++			.unitCellSize = { 1120, 1120 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++				{ controls::draft::TestPatternModeColorBars, 1 },
++			},
++			.sensorDelays = { },
++		} },
+ 		{ "ov13858", {
+ 			.unitCellSize = { 1120, 1120 },
+ 			.testPatternModes =  {
