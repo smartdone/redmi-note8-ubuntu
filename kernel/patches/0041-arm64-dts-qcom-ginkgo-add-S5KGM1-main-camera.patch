@@ -1,0 +1,86 @@
+--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo.dts
+@@ -379,6 +379,16 @@
+ 	status = "okay";
+ 
+ 	ports {
++		port@0 {
++			reg = <0>;
++
++			camss_csiphy0_ep: endpoint {
++				clock-lanes = <7>;
++				data-lanes = <0 1 2 3>;
++				remote-endpoint = <&s5kgm1_ep>;
++			};
++		};
++
+ 		port@1 {
+ 			reg = <1>;
+ 
+@@ -548,4 +558,66 @@
+ 			};
+ 		};
+ 	};
++};
++
++/ {
++	cam_main_vana: regulator-cam-main-vana {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_main_vana";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&tlmm 41 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		vin-supply = <&cam_avdd_2p8>;
++	};
++
++	cam_main_vdig: regulator-cam-main-vdig {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_main_vdig";
++		regulator-min-microvolt = <1100000>;
++		regulator-max-microvolt = <1100000>;
++		gpio = <&tlmm 119 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	cam_vaf_2p8: regulator-cam-vaf {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_vaf_2p8";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&tlmm 86 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++};
++
++&cci_i2c0 {
++	/* main, 48 MP */
++	camera@2d {
++		compatible = "samsung,s5kgm1";
++		reg = <0x2d>;
++
++		clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
++		assigned-clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
++		assigned-clock-rates = <24000000>;
++
++		reset-gpios = <&tlmm 48 GPIO_ACTIVE_LOW>;
++		pinctrl-0 = <&cam_mclk0_default>;
++		pinctrl-names = "default";
++
++		vddio-supply = <&vreg_l12a>;
++		vdda-supply = <&cam_main_vana>;
++		vddd-supply = <&cam_main_vdig>;
++		afvdd-supply = <&cam_vaf_2p8>;
++
++		orientation = <1>;
++		rotation = <270>;
++
++		port {
++			s5kgm1_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <576000000>;
++				remote-endpoint = <&camss_csiphy0_ep>;
++			};
++		};
++	};
+ };

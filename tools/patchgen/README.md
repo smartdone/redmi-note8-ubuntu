@@ -16,6 +16,8 @@ to show how the larger edits were generated (each edits a pristine kernel tree;
 | `0037-ginkgo-ov13855.py <tree>` | `0037-arm64-dts-qcom-ginkgo-*` (on top of 0033) |
 | `0038-ov02a10-optional-reset.py <tree>` | `0038-media-i2c-ov02a10-*` |
 | `0039-ginkgo-ov02a10.py <tree>` | `0039-arm64-dts-qcom-ginkgo-*` (on top of 0037) |
+| `0040-s5kgm1-driver.sh` (copies `files/s5kgm1.c`) | `0040-media-i2c-add-Samsung-S5KGM1-driver` |
+| `0041-ginkgo-s5kgm1.py <tree>` | `0041-arm64-dts-qcom-ginkgo-*` (on top of 0039) |
 
 `mkpatch.sh <out.patch> <file>... -- <edit command>` (in the build container)
 runs an edit step in `/work/linux` and writes the diff, leaving the tree as it

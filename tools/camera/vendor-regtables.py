@@ -2,14 +2,21 @@
 # Dumps register tables from a Qualcomm mm-camera sensor library
 # (libmmcamera_<sensor>.so): runs of struct camera_i2c_reg_array
 # { uint16_t reg_addr; uint16_t reg_data; uint32_t delay; } in the data.
-# Usage: vendor-regtables.py <lib.so> [min run length]
+# Usage: vendor-regtables.py [--samsung] <lib.so> [min run length]
+#   --samsung: any register address (Samsung sensors use 0x0000 and 0xfxxx
+#   too); tables are then delimited by the all-zero padding between them.
 import struct, sys
 
-data = open(sys.argv[1], "rb").read()
-minrun = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+args = sys.argv[1:]
+samsung = "--samsung" in args
+args = [a for a in args if a != "--samsung"]
+data = open(args[0], "rb").read()
+minrun = int(args[1]) if len(args) > 1 else 4
 
 def ok(off):
     a, d, delay = struct.unpack_from("<HHI", data, off)
+    if samsung:
+        return (a or d) and delay <= 10000
     return 0x0100 <= a <= 0x7fff and d <= 0xffff and delay <= 1000
 
 off = 0

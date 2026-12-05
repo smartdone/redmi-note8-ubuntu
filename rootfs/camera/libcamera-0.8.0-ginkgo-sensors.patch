@@ -19,7 +19,7 @@
  
  class CameraSensorHelperOv8858 : public CameraSensorHelper
  {
-@@ -886,7 +898,31 @@
+@@ -886,7 +898,43 @@
  	}
  };
  REGISTER_CAMERA_SENSOR_HELPER("ov13858", CameraSensorHelperOv13858)
@@ -35,7 +35,7 @@
 +	}
 +};
 +REGISTER_CAMERA_SENSOR_HELPER("ov13855", CameraSensorHelperOv13855)
- 
++
 +class CameraSensorHelperOv02a10 : public CameraSensorHelper
 +{
 +public:
@@ -47,16 +47,30 @@
 +	}
 +};
 +REGISTER_CAMERA_SENSOR_HELPER("ov02a10", CameraSensorHelperOv02a10)
+ 
++class CameraSensorHelperS5kgm1 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5kgm1()
++	{
++		/* 1x gain = 32 (Samsung), black 64 (10-bit) */
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5kgm1", CameraSensorHelperS5kgm1)
 +
  class CameraSensorHelperVd55g1 : public CameraSensorHelper
  {
  public:
 --- a/src/libcamera/sensor/camera_sensor_properties.cpp
 +++ b/src/libcamera/sensor/camera_sensor_properties.cpp
-@@ -524,6 +524,20 @@
+@@ -522,7 +522,21 @@
+ 				.gainDelay = 2,
+ 				.vblankDelay = 2,
  				.hblankDelay = 2
- 			},
- 		} },
++			},
++		} },
 +		{ "ov8856", {
 +			.unitCellSize = { 1120, 1120 },
 +			.testPatternModes = {
@@ -68,26 +82,34 @@
 +				 * 3: "Right-Left Darker Color Bar"
 +				 * 4: "Bottom-Top Darker Color Bar"
 +				 */
-+			},
+ 			},
 +			.sensorDelays = { },
-+		} },
+ 		} },
  		{ "ov8858", {
  			.unitCellSize = { 1120, 1120 },
- 			.testPatternModes = {
-@@ -561,8 +575,24 @@
- 				.gainDelay = 2,
- 				.vblankDelay = 2,
+@@ -563,6 +577,33 @@
  				.hblankDelay = 2
+ 			},
+ 		} },
++		{ "s5kgm1", {
++			.unitCellSize = { 800, 800 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++				{ controls::draft::TestPatternModeSolidColor, 1 },
++				{ controls::draft::TestPatternModeColorBars, 2 },
++				{ controls::draft::TestPatternModeColorBarsFadeToGray, 3 },
++				{ controls::draft::TestPatternModePn9, 4 },
 +			},
++			.sensorDelays = { },
 +		} },
 +		{ "ov02a10", {
 +			.unitCellSize = { 1750, 1750 },
 +			.testPatternModes = {
 +				{ controls::draft::TestPatternModeOff, 0 },
 +				{ controls::draft::TestPatternModeColorBars, 1 },
- 			},
++			},
 +			.sensorDelays = { },
- 		} },
++		} },
 +		{ "ov13855", {
 +			.unitCellSize = { 1120, 1120 },
 +			.testPatternModes = {
